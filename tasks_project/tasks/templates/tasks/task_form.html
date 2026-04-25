@@ -1,0 +1,73 @@
+{% extends "tasks/base.html" %}
+
+{% block title %}{% if action == 'Создать' %}Создать задачу{% else %}Редактировать задачу{% endif %} - Task Tracker{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h1>{% if action == 'Создать' %}Создать задачу{% else %}Редактировать задачу{% endif %}</h1>
+    <form method="post">
+        {% csrf_token %}
+        <div class="row mb-3">
+            <div class="col-md-6">
+                <label for="project" class="form-label">Проект</label>
+                <select name="project" id="project" class="form-select" required>
+                    <option value="">Выберите проект</option>
+                    {% for project in projects %}
+                    <option value="{{ project.id }}" {% if task and task.project.id == project.id %}selected{% endif %}>
+                        {{ project.title }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label for="title" class="form-label">Название</label>
+                <input type="text" name="title" id="title" class="form-control" required value="{% if task %}{{ task.title }}{% endif %}">
+            </div>
+        </div>
+        <div class="mb-3">
+            <label for="description" class="form-label">Описание</label>
+            <textarea name="description" id="description" class="form-control" rows="3">{% if task %}{{ task.description }}{% endif %}</textarea>
+        </div>
+        <div class="row mb-3">
+            <div class="col-md-3">
+                <label for="status" class="form-label">Статус</label>
+                <select name="status" id="status" class="form-select">
+                    <option value="todo" {% if task and task.status == 'todo' %}selected{% endif %}>К выполнению</option>
+                    <option value="in_progress" {% if task and task.status == 'in_progress' %}selected{% endif %}>В процессе</option>
+                    <option value="in_review" {% if task and task.status == 'in_review' %}selected{% endif %}>На проверке</option>
+                    <option value="done" {% if task and task.status == 'done' %}selected{% endif %}>Завершено</option>
+                    <option value="cancelled" {% if task and task.status == 'cancelled' %}selected{% endif %}>Отменено</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="priority" class="form-label">Приоритет</label>
+                <select name="priority" id="priority" class="form-select">
+                    <option value="1" {% if task and task.priority == 1 %}selected{% endif %}>Низкий</option>
+                    <option value="2" {% if task and task.priority == 2 %}selected{% endif %}>Средний</option>
+                    <option value="3" {% if task and task.priority == 3 %}selected{% endif %}>Высокий</option>
+                    <option value="4" {% if task and task.priority == 4 %}selected{% endif %}>Критический</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="assignee" class="form-label">Исполнитель</label>
+                <select name="assignee" id="assignee" class="form-select">
+                    <option value="">Не назначен</option>
+                    {% for user in users %}
+                    <option value="{{ user.id }}" {% if task and task.assignee and task.assignee.id == user.id %}selected{% endif %}>
+                        {{ user.username }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="due_date" class="form-label">Дедлайн</label>
+                <input type="datetime-local" name="due_date" id="due_date" class="form-control" value="{% if task %}{{ task.due_date|date:'Y-m-d\TH:i' }}{% endif %}">
+            </div>
+        </div>
+        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+            <button type="submit" class="btn btn-primary me-md-2">{% if action == 'Создать' %}Создать{% else %}Обновить{% endif %}</button>
+            <a href="{% if task %}{% url 'task-detail' task.pk %}{% else %}{% url 'project-list' %}{% endif %}" class="btn btn-outline-secondary">Отмена</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

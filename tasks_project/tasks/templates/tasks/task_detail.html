@@ -1,0 +1,176 @@
+{% extends "tasks/base.html" %}
+
+{% block title %}{{ task.title }} - Task Tracker{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>{{ task.title }}</h1>
+        <span class="badge bg-{{ task.get_priority_display|lower }} fs-6">{{ task.get_priority_display }}</span>
+    </div>
+    
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Описание</h5>
+                    <p class="card-text">{{ task.description|linebreaks }}</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card">
+                <div class="card-body">
+                    <h5 class="card-title">Информация о задаче</h5>
+                    <p class="card-text"><strong>Проект:</strong> <a href="{% url 'project-detail' task.project.pk %}">{{ task.project.title }}</a></p>
+                    <p class="card-text"><strong>Автор:</strong> {{ task.author.username }}</p>
+                    <p class="card-text"><strong>Исполнитель:</strong> 
+                        {% if task.assignee %}
+                            {{ task.assignee.username }}
+                        {% else %}
+                            <span class="text-muted">Не назначен</span>
+                        {% endif %}
+                    </p>
+                    <p class="card-text"><strong>Статус:</strong> 
+                        <span class="badge bg-{{ task.get_status_display|lower }}">{{ task.get_status_display }}</span>
+                    </p>
+                    {% if task.due_date %}
+                    <p class="card-text"><strong>Дедлайн:</strong> {{ task.due_date|date:"d.m.Y H:i" }}</p>
+                    {% else %}
+                    <p class="card-text"><strong>Дедлайн:</strong> <span class="text-muted">Не указан</span></p>
+                    {% endif %}
+                    <p class="card-text"><strong>Создано:</strong> {{ task.created_at|date:"d.m.Y H:i" }}</p>
+                    <p class="card-text"><strong>Обновлено:</strong> {{ task.updated_at|date:"d.m.Y H:i" }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <h2>Изменить задачу</h2>
+            <form method="post" id="task-form">
+                {% csrf_token %}
+                <input type="hidden" name="task_id" value="{{ task.id }}">
+                <div class="mb-3">
+                    <label for="status" class="form-label">Статус</label>
+                    <select name="status" id="status" class="form-select">
+                        <option value="todo" {% if task.status == 'todo' %}selected{% endif %}>К выполнению</option>
+                        <option value="in_progress" {% if task.status == 'in_progress' %}selected{% endif %}>В процессе</option>
+                        <option value="in_review" {% if task.status == 'in_review' %}selected{% endif %}>На проверке</option>
+                        <option value="done" {% if task.status == 'done' %}selected{% endif %}>Завершено</option>
+                        <option value="cancelled" {% if task.status == 'cancelled' %}selected{% endif %}>Отменено</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label for="priority" class="form-label">Приоритет</label>
+                    <select name="priority" id="priority" class="form-select">
+                        <option value="1" {% if task.priority == 1 %}selected{% endif %}>Низкий</option>
+                        <option value="2" {% if task.priority == 2 %}selected{% endif %}>Средний</option>
+                        <option value="3" {% if task.priority == 3 %}selected{% endif %}>Высокий</option>
+                        <option value="4" {% if task.priority == 4 %}selected{% endif %}>Критический</option>
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label for="description" class="form-label">Описание</label>
+                    <textarea name="description" id="description" class="form-control" rows="3">{{ task.description }}</textarea>
+                    <small class="text-muted">Только автор или владелец проекта может редактировать описание</small>
+                </div>
+                <button type="submit" class="btn btn-primary">Обновить задачу</button>
+            </form>
+        </div>
+        <div class="col-md-6">
+            <h2>Добавить комментарий</h2>
+            <form method="post" id="comment-form">
+                {% csrf_token %}
+                <input type="hidden" name="task_id" value="{{ task.id }}">
+                <div class="mb-3">
+                    <label for="comment-text" class="form-label">Текст комментария</label>
+                    <textarea name="text" id="comment-text" class="form-control" rows="3" required></textarea>
+                </div>
+                <button type="submit" class="btn btn-success">Добавить комментарий</button>
+            </form>
+        </div>
+    </div>
+    
+    <h2>Комментарии ({{ task.comments.count }})</h2>
+    {% if task.comments %}
+    <div class="list-group mb-4">
+        {% for comment in task.comments %}
+        <div class="list-group-item">
+            <div class="d-flex w-100 justify-content-between">
+                <h6 class="mb-1">{{ comment.author.username }}</h6>
+                <small>{{ comment.created_at|date:"d.m.Y H:i" }}</small>
+            </div>
+            <p class="mb-1">{{ comment.text|linebreaks }}</p>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-muted">Комментариев пока нет.</p>
+    {% endif %}
+    
+    <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+        <a href="{% url 'project-detail' task.project.pk %}" class="btn btn-secondary me-md-2">Назад к проекту</a>
+        <a href="{% url 'admin:tasks_task_change' task.pk %}" class="btn btn-outline-primary">Редактировать в админке</a>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Handle form submissions via AJAX for better UX (optional)
+    document.getElementById('task-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const formData = new FormData(this);
+        fetch('', {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken')
+            }
+        })
+        .then(response => {
+            if (response.ok) {
+                location.reload();
+            } else {
+                alert('Ошибка при обновлении задачи');
+            }
+        });
+    });
+    
+    document.getElementById('comment-form').addEventListener('submit', function(e) {
+        e.preventDefault();
+        const formData = new FormData(this);
+        fetch('{% url "add-comment" task.id %}', {
+            method: 'POST',
+            body: formData,
+            headers: {
+                'X-CSRFToken': getCookie('csrftoken')
+            }
+        })
+        .then(response => {
+            if (response.ok) {
+                location.reload();
+            } else {
+                alert('Ошибка при добавлении комментария');
+            }
+        });
+    });
+    
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+</script>
+{% endblock %}

@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Тест API Task Tracker</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100">
+    <div class="container mx-auto px-4 py-8">
+        <h1 class="text-3xl font-bold text-center mb-6">Тест API Task Tracker</h1>
+        
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <h2 class="text-xl font-semibold mb-4">Создание проекта</h2>
+            <form id="projectForm" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium mb-2">Название проекта</label>
+                    <input type="text" id="projectTitle" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-2">Описание проекта</label>
+                    <textarea id="projectDescription" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" rows="3"></textarea>
+                </div>
+                <button type="submit" id="submitProject" class="w-full bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700 transition-colors">
+                    Создать проект
+                </button>
+            </form>
+            <div id="projectResult" class="mt-4"></div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <h2 class="text-xl font-semibold mb-4">Создание задачи</h2>
+            <form id="taskForm" class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium mb-2">Название задачи</label>
+                    <input type="text" id="taskTitle" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-2">Описание задачи</label>
+                    <textarea id="taskDescription" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" rows="3"></textarea>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Приоритет</label>
+                        <select id="taskPriority" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="1">Низкий</option>
+                            <option value="2" selected>Средний</option>
+                            <option value="3">Высокий</option>
+                            <option value="4">Критический</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium mb-2">Статус</label>
+                        <select id="taskStatus" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="todo" selected>К выполнению</option>
+                            <option value="in_progress">В процессе</option>
+                            <option value="in_review">На проверке</option>
+                            <option value="done">Завершено</option>
+                            <option value="cancelled">Отменено</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-2">ID проекта (обязательно)</label>
+                    <input type="number" id="taskProjectId" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" min="1" required>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium mb-2">ID исполнителя (опционально)</label>
+                    <input type="number" id="taskAssigneeId" class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500" min="1">
+                </div>
+                <button type="submit" id="submitTask" class="w-full bg-green-600 text-white px-4 py-2 rounded-md hover:bg-green-700 transition-colors">
+                    Создать задачу
+                </button>
+            </form>
+            <div id="taskResult" class="mt-4"></div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-md p-6">
+            <h2 class="text-xl font-semibold mb-4>Получение списка проектов</h2>
+            <button id="getProjects" class="bg-purple-600 text-white px-4 py-2 rounded-md hover:bg-purple-700 transition-colors mb-4">
+                Получить проекты
+            </button>
+            <div id="projectsList" class="mt-4"></div>
+        </div>
+    </div>
+
+    <script>
+        // Базовый URL API (предполагаем, что сервер запущен на localhost:8000)
+        const API_BASE_URL = 'http://127.0.0.1:8000/api';
+
+        // Функция для отображения уведомлений
+        function showNotification(message, isError = false) {
+            const notification = document.createElement('div');
+            notification.className = `fixed top-4 right-4 px-4 py-2 rounded-md text-white ${
+                isError ? 'bg-red-500' : 'bg-green-500'
+            } z-50`;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            setTimeout(() => notification.remove(), 3000);
+        }
+
+        // Обработчик создания проекта
+        document.getElementById('projectForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const title = document.getElementById('projectTitle').value.trim();
+            const description = document.getElementById('projectDescription').value.trim();
+            
+            if (!title) {
+                showNotification('Введите название проекта', true);
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/projects/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ title, description })
+                });
+
+                if (response.ok) {
+                    const project = await response.json();
+                    showNotification(`Проект создан успешно! ID: ${project.id}`);
+                    document.getElementById('projectForm').reset();
+                    document.getElementById('projectResult').innerHTML = `
+                        <div class="bg-green-50 p-4 rounded-md">
+                            <p><strong>Проект создан:</strong></p>
+                            <p>ID: ${project.id}</p>
+                            <p>Название: ${project.title}</p>
+                            <p>Описание: ${project.description || '(нет описания)'}</p>
+                        </div>
+                    `;
+                } else {
+                    const error = await response.json();
+                    showNotification(`Ошибка: ${error.detail || 'Неизвестная ошибка'}`, true);
+                }
+            } catch (error) {
+                showNotification(`Ошибка подключения: ${error.message}`, true);
+            }
+        });
+
+        // Обработчик создания задачи
+        document.getElementById('taskForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const title = document.getElementById('taskTitle').value.trim();
+            const description = document.getElementById('taskDescription').value.trim();
+            const priority = parseInt(document.getElementById('taskPriority').value);
+            const status = document.getElementById('taskStatus').value;
+            const projectId = parseInt(document.getElementById('taskProjectId').value);
+            const assigneeId = document.getElementById('taskAssigneeId').value ? 
+                           parseInt(document.getElementById('taskAssigneeId').value) : null;
+
+            if (!title || !projectId) {
+                showNotification('Введите название задачи и ID проекта', true);
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_BASE_URL}/tasks/`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({ 
+                        title, 
+                        description, 
+                        priority, 
+                        status, 
+                        project: projectId,
+                        assignee: assigneeId
+                    })
+                });
+
+                if (response.ok) {
+                    const task = await response.json();
+                    showNotification(`Задача создана успешно! ID: ${task.id}`);
+                    document.getElementById('taskForm').reset();
+                    document.getElementById('taskResult').innerHTML = `
+                        <div class="bg-green-50 p-4 rounded-md">
+                            <p><strong>Задача создана:</strong></p>
+                            <p>ID: ${task.id}</p>
+                            <p>Название: ${task.title}</p>
+                            <p>Описание: ${task.description || '(нет описания)'}</p>
+                            <p>Приоритет: ${getPriorityLabel(task.priority)}</p>
+                            <p>Статус: ${getStatusLabel(task.status)}</p>
+                            <p>Проект ID: ${task.project}</p>
+                            ${task.assignee ? `<p>Исполнитель ID: ${task.assignee}</p>` : ''}
+                        </div>
+                    `;
+                } else {
+                    const error = await response.json();
+                    showNotification(`Ошибка: ${JSON.stringify(error)}`, true);
+                }
+            } catch (error) {
+                showNotification(`Ошибка подключения: ${error.message}`, true);
+            }
+        });
+
+        // Обработчик получения списка проектов
+        document.getElementById('getProjects').addEventListener('click', async () => {
+            try {
+                const response = await fetch(`${API_BASE_URL}/projects/`);
+                
+                if (response.ok) {
+                    const projects = await response.json();
+                    const projectsContainer = document.getElementById('projectsList');
+                    
+                    if (projects.length === 0) {
+                        projectsContainer.innerHTML = '<p class="text-gray-500">Проекты не найдены</p>';
+                        return;
+                    }
+
+                    projectsContainer.innerHTML = `
+                        <div class="space-y-4">
+                            ${projects.map(p => `
+                                <div class="border p-4 rounded-md bg-gray-50">
+                                    <h3 class="font-semibold">${p.title}</h3>
+                                    <p class="text-sm text-gray-600">${p.description || '(нет описания)'}</p>
+                                    <p class="text-xs text-gray-500">ID: ${p.id} | Создан: ${new Date(p.created_at).toLocaleString()}</p>
+                                </div>
+                            `).join('')}
+                        </div>
+                    `;
+                } else {
+                    showNotification('Ошибка при получении проектов', true);
+                }
+            } catch (error) {
+                showNotification(`Ошибка подключения: ${error.message}`, true);
+            }
+        });
+
+        // Вспомогательные функции
+        function getPriorityLabel(priority) {
+            const labels = ['Низкий', 'Средний', 'Высокий', 'Критический'];
+            return labels[priority - 1] || 'Неизвестно';
+        }
+
+        function getStatusLabel(status) {
+            const labels = {
+                'todo': 'К выполнению',
+                'in_progress': 'В процессе',
+                'in_review': 'На проверке',
+                'done': 'Завершено',
+                'cancelled': 'Отменено'
+            };
+            return labels[status] || 'Неизвестно';
+        }
+    </script>
+</body>
+</html>

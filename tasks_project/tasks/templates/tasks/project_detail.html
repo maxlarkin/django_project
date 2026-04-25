@@ -1,0 +1,53 @@
+{% extends "tasks/base.html" %}
+
+{% block title %}{{ project.title }} - Task Tracker{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <h1>{{ project.title }}</h1>
+    <p class="lead">{{ project.description }}</p>
+    <p class="text-muted">
+        Создал: {{ project.creator.username }} | 
+        Участников: {{ project.members.count }} | 
+        Задач: {{ tasks.count }} | 
+        Открытых: {{ tasks.exclude__status__in__list=['done', 'cancelled']|length }}
+    </p>
+    
+    <div class="mb-4">
+        <a href="{% url 'task-create' %}?project={{ project.pk }}" class="btn btn-success me-2">Создать задачу</a>
+        <a href="{% url 'admin:tasks_project_change' project.pk %}" class="btn btn-outline-secondary">Редактировать проект</a>
+    </div>
+    
+    <h2>Задачи</h2>
+    {% if tasks %}
+    <div class="row">
+        {% for task in tasks %}
+        <div class="col-md-4 mb-4">
+            <div class="card h-100 border-{{ task.get_priority_display|lower }}">
+                <div class="card-body">
+                    <h5 class="card-title">{{ task.title }}</h5>
+                    <p class="card-text">{{ task.description|truncatewords:15 }}</p>
+                    <p class="card-text">
+                        <span class="badge bg-{{ task.get_status_display|lower }}">{{ task.get_status_display }}</span>
+                        <span class="badge bg-{{ task.get_priority_display|lower }} ms-1">{{ task.get_priority_display }}</span>
+                    </p>
+                    <p class="card-text"><small class="text-muted">Автор: {{ task.author.username }}</small></p>
+                    {% if task.assignee %}
+                    <p class="card-text"><small class="text-muted">Исполнитель: {{ task.assignee.username }}</small></p>
+                    {% endif %}
+                    {% if task.due_date %}
+                    <p class="card-text"><small class="text-muted">Дедлайн: {{ task.due_date|date:"d.m.Y H:i" }}</small></p>
+                    {% endif %}
+                    <a href="{% url 'task-detail' task.pk %}" class="btn btn-outline-primary w-100">Подробнее</a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% else %}
+    <div class="alert alert-info">
+        В этом проекте пока нет задач. <a href="{% url 'task-create' %}?project={{ project.pk }}" class="alert-link">Создать первую задачу</a>.
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
